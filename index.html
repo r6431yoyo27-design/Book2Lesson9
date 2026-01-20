@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第二冊第九課 生詞複習</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #f5f7fa;
+            --success-color: #27ae60;
+            --error-color: #e74c3c;
+            --text-color: #2c3e50;
+        }
+
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            width: 100%;
+            padding: 1rem 0;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        nav {
+            margin: 20px 0;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 25px;
+            background-color: white;
+            color: var(--primary-color);
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: 0.3s;
+            margin: 0 5px;
+        }
+
+        button.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 500px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Flashcard Styles */
+        #flashcard-section {
+            width: 100%;
+            perspective: 1000px;
+            display: block;
+        }
+
+        .card-wrapper {
+            width: 100%;
+            height: 300px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .card-wrapper.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 20px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background-color: #fdfdfd;
+        }
+
+        .word-text { font-size: 3rem; font-weight: bold; color: var(--primary-color); }
+        .example-text { font-size: 1.2rem; line-height: 1.6; color: #555; }
+        .hint { font-size: 0.8rem; color: #aaa; margin-top: 20px; }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 20px;
+        }
+
+        /* Quiz Styles */
+        #quiz-section {
+            width: 100%;
+            display: none;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+        }
+
+        .score-board {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .question-box {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            min-height: 60px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .option-btn {
+            padding: 15px;
+            text-align: left;
+            background: var(--secondary-color);
+            border: 2px solid transparent;
+            border-radius: 10px;
+            font-size: 1rem;
+            color: var(--text-color);
+        }
+
+        .option-btn:hover { background: #e0e6ed; }
+        
+        .correct { background-color: var(--success-color) !important; color: white; }
+        .wrong { background-color: var(--error-color) !important; color: white; }
+
+        #result-screen {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        @media (max-width: 400px) {
+            .word-text { font-size: 2.5rem; }
+            .example-text { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>第二冊 第九課</h1>
+</header>
+
+<nav>
+    <button id="nav-flash" class="active" onclick="showSection('flash')">閃卡練習</button>
+    <button id="nav-quiz" onclick="showSection('quiz')">測驗模式</button>
+</nav>
+
+<div class="container">
+    <div id="flashcard-section">
+        <div class="card-wrapper" id="card" onclick="flipCard()">
+            <div class="card-face card-front">
+                <div class="word-text" id="front-word">載入中...</div>
+                <div class="hint">(點擊翻面看例句)</div>
+            </div>
+            <div class="card-face card-back">
+                <div class="example-text" id="back-example">例句內容</div>
+                <div class="hint">(點擊翻回正面)</div>
+            </div>
+        </div>
+        <div class="controls">
+            <button onclick="prevCard()">上一個</button>
+            <span id="card-index" style="align-self: center;">1 / 32</span>
+            <button onclick="nextCard()">下一個</button>
+        </div>
+    </div>
+
+    <div id="quiz-section">
+        <div class="score-board">目前得分：<span id="score">0</span> / 100</div>
+        <div class="question-box" id="quiz-question">題目載入中...</div>
+        <div class="options-grid" id="quiz-options">
+            </div>
+    </div>
+
+    <div id="result-screen" class="container">
+        <h2 style="color: var(--success-color);">恭喜完成！</h2>
+        <p style="font-size: 1.5rem;">你得到了 100 分！</p>
+        <button onclick="resetQuiz()" style="background: var(--primary-color); color: white;">再測驗一次</button>
+    </div>
+</div>
+
+<script>
+    const vocabulary = [
+        { word: "到", example: "這次考試，我們從第四課考到第六課。" },
+        { word: "課堂", example: "這門課有很多課堂練習，我們得在上課的時候就做完。" },
+        { word: "篇", example: "這學期的中文課，我們得交兩篇作文。" },
+        { word: "用功", example: "妹妹非常用功，每天都花很多時間念書。" },
+        { word: "當", example: "這門課，她上學期被當了，所以這學期得再修一次。" },
+        { word: "知識", example: "我們可以從書裡面得到很多知識。" },
+        { word: "豐富", example: "這個網頁上的資料很豐富，你想知道什麼都可以找到。" },
+        { word: "交", example: "房東說，星期三以前得把房租交給他。" },
+        { word: "認真", example: "上課的時候，你應該認真地聽老師說話。" },
+        { word: "翻譯", example: "他是外國人，聽不懂中文，所以他請我替他翻譯。" },
+        { word: "將來", example: "我學日文，因為將來我打算到日本工作。" },
+        { word: "加油", example: "我今天有一個重要的比賽，朋友們都來幫我加油。" },
+        { word: "能力", example: "他的能力不錯，一邊念書一邊工作，也不會被當。" },
+        { word: "字典", example: "剛開始學語言的時候，我不懂的字很多，得常查字典。" },
+        { word: "修", example: "你這學期想修張教授的課嗎？" },
+        { word: "期末考", example: "考完期末考以後，這學期就結束了。" },
+        { word: "筆試", example: "你喜歡口試、筆試還是交報告？" },
+        { word: "教法", example: "我們老師的教法很好，他的課沒有學生會打瞌睡。" },
+        { word: "交換", example: "這次舞會，我們也辦了交換禮物的活動。" },
+        { word: "地", example: "期末考結束以後，我們就可以開心地放假了！" },
+        { word: "聲調", example: "很多外國學生覺得漢語的文法和聲調很難。" },
+        { word: "清楚", example: "我沒戴眼鏡，黑板上的字我看不清楚。" },
+        { word: "表達", example: "我的英文不夠好，我不知道怎麼跟美國朋友表達我想說的話。" },
+        { word: "意見", example: "雖然他跟老闆有不同的意見，可是他不敢表達。" },
+        { word: "借", example: "我今天忘了帶錢包，請問你可以借我五百塊嗎？" },
+        { word: "還", example: "弟弟跟我借了五百塊，可是他一直沒還我。" },
+        { word: "迷路", example: "要是迷路了，我可以用手機裡的地圖找到回家的路。" },
+        { word: "感動", example: "生病的時候，我的室友做飯給我吃，讓我很感動。" },
+        { word: "煩惱", example: "我不知道怎麼對女朋友表達我的愛，這件事讓我很煩惱。" },
+        { word: "建議", example: "我不知道要出國留學還是要找工作，你可以給我一些建議嗎？" },
+        { word: "部分", example: "學漢語，你覺得聽、說、讀、寫哪個部分最難？" },
+        { word: "報告", example: "他得跟老闆報告，這個計畫要怎麼做。" },
+        { word: "造句", example: "老師要我們用這個生詞和那個語法造句。" }
+    ];
+
+    let currentCardIndex = 0;
+    let score = 0;
+    let usedQuestions = [];
+    let currentQuizItem = null;
+
+    // Flashcard Logic
+    function updateCard() {
+        const card = vocabulary[currentCardIndex];
+        document.getElementById('front-word').innerText = card.word;
+        document.getElementById('back-example').innerText = card.example;
+        document.getElementById('card-index').innerText = `${currentCardIndex + 1} / ${vocabulary.length}`;
+        document.getElementById('card').classList.remove('is-flipped');
+    }
+
+    function flipCard() {
+        document.getElementById('card').classList.toggle('is-flipped');
+    }
+
+    function nextCard() {
+        currentCardIndex = (currentCardIndex + 1) % vocabulary.length;
+        updateCard();
+    }
+
+    function prevCard() {
+        currentCardIndex = (currentCardIndex - 1 + vocabulary.length) % vocabulary.length;
+        updateCard();
+    }
+
+    // Navigation
+    function showSection(section) {
+        document.getElementById('flashcard-section').style.display = section === 'flash' ? 'block' : 'none';
+        document.getElementById('quiz-section').style.display = section === 'quiz' ? 'block' : 'none';
+        document.getElementById('result-screen').style.display = 'none';
+        
+        document.getElementById('nav-flash').classList.toggle('active', section === 'flash');
+        document.getElementById('nav-quiz').classList.toggle('active', section === 'quiz');
+
+        if(section === 'quiz' && score === 0) {
+            resetQuiz();
+        }
+    }
+
+    // Quiz Logic
+    function resetQuiz() {
+        score = 0;
+        usedQuestions = [];
+        document.getElementById('score').innerText = score;
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-section').style.display = 'block';
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        if (score >= 100) {
+            document.getElementById('quiz-section').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'block';
+            return;
+        }
+
+        // Pick a word not recently used
+        let available = vocabulary.filter(v => !usedQuestions.includes(v.word));
+        if (available.length === 0) {
+            usedQuestions = []; // Reset if all words used
+            available = vocabulary;
+        }
+        
+        currentQuizItem = available[Math.floor(Math.random() * available.length)];
+        usedQuestions.push(currentQuizItem.word);
+
+        // Create question: Replace word with ___
+        const questionText = currentQuizItem.example.replace(currentQuizItem.word, "（ ____ ）");
+        document.getElementById('quiz-question').innerText = questionText;
+
+        // Generate options
+        let options = [currentQuizItem.word];
+        while (options.length < 4) {
+            let randomWord = vocabulary[Math.floor(Math.random() * vocabulary.length)].word;
+            if (!options.includes(randomWord)) {
+                options.push(randomWord);
+            }
+        }
+        options.sort(() => Math.random() - 0.5);
+
+        const optionsContainer = document.getElementById('quiz-options');
+        optionsContainer.innerHTML = '';
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt, btn);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected, btn) {
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach(b => b.disabled = true);
+
+        if (selected === currentQuizItem.word) {
+            btn.classList.add('correct');
+            score += 5;
+            document.getElementById('score').innerText = score;
+            setTimeout(nextQuestion, 1000);
+        } else {
+            btn.classList.add('wrong');
+            // Show correct answer
+            allBtns.forEach(b => {
+                if(b.innerText === currentQuizItem.word) b.classList.add('correct');
+            });
+            setTimeout(nextQuestion, 2000);
+        }
+    }
+
+    // Initialize
+    updateCard();
+</script>
+
+</body>
+</html>
